@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Modern Clothing Store — Single File Starter</title>
+  <meta name="description" content="Single-file e-commerce starter for a clothing brand (catalog, product modal, cart)." />
+  <style>
+    /* --- Simple Reset --- */
+    *{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial;color:#0f172a;background:#f8fafc}
+
+    /* --- Layout --- */
+    header{background:#fff;border-bottom:1px solid #e6eef6;position:sticky;top:0;z-index:30}
+    .container{max-width:1200px;margin:0 auto;padding:20px}
+    .nav{display:flex;gap:16px;align-items:center;justify-content:space-between}
+    .brand{font-weight:700;letter-spacing:1px}
+    .search{flex:1;margin-left:20px}
+    input[type='search']{width:100%;padding:10px 14px;border-radius:8px;border:1px solid #dbe9f5;background:#f7fbff}
+
+    /* --- Grid --- */
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:22px}
+    .card{background:#fff;border-radius:10px;overflow:hidden;border:1px solid #e6eef6;display:flex;flex-direction:column}
+    .imgwrap{aspect-ratio:4/5;background:#eef6fb;display:flex;align-items:center;justify-content:center}
+    .imgwrap img{width:100%;height:100%;object-fit:cover}
+    .card-body{padding:12px}
+    .product-name{font-size:14px;font-weight:600}
+    .price-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .muted{color:#64748b;font-size:13px}
+
+    /* --- Buttons --- */
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:8px;border:0;cursor:pointer}
+    .btn-primary{background:#0f172a;color:#fff}
+    .btn-ghost{background:transparent;border:1px solid #d1e7fd;color:#0f172a}
+
+    /* --- Cart Drawer --- */
+    .cart-btn{position:relative}
+    .cart-count{position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px}
+    .drawer{position:fixed;right:0;top:0;height:100%;width:360px;background:#fff;box-shadow:-20px 0 40px rgba(2,6,23,0.12);transform:translateX(110%);transition:transform .28s ease;z-index:50;padding:18px;display:flex;flex-direction:column}
+    .drawer.open{transform:translateX(0)}
+    .drawer .line{height:1px;background:#eef2f7;margin:12px 0}
+    .cart-items{flex:1;overflow:auto}
+    .cart-item{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px dashed #eef2f7}
+    .cart-item img{width:64px;height:80px;object-fit:cover;border-radius:6px}
+
+    /* --- Product modal --- */
+    .backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;z-index:60}
+    .backdrop.open{display:flex}
+    .modal{background:#fff;border-radius:12px;max-width:980px;width:95%;display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:18px}
+    .thumbs{display:flex;gap:8px;margin-top:10px}
+    .thumbs img{width:56px;height:70px;object-fit:cover;border-radius:6px;cursor:pointer;border:2px solid transparent}
+    .thumbs img.active{border-color:#0f172a}
+
+    /* --- Responsive --- */
+    @media (max-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}
+    @media (max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.modal{grid-template-columns:1fr}.container{padding:12px}.search{display:none}}
+    @media (max-width:420px){.grid{grid-template-columns:1fr}}
+
+    /* --- Tiny utilities --- */
+    .small{font-size:13px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="nav">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="brand">NORDA</div>
+          <div style="color:#64748b;font-size:13px">Contemporary Clothing</div>
+        </div>
+        <div class="search">
+          <input type="search" id="q" placeholder="Search products, e.g. 'linen shirt'" />
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="btn btn-ghost" id="filtersBtn">Filters</button>
+          <button class="btn btn-ghost" id="wishlistBtn">♡ Wishlist</button>
+          <button class="btn btn-primary cart-btn" id="openCart">
+            🛒 Cart <span class="cart-count" id="cartCount">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section style="display:flex;align-items:center;justify-content:space-between">
+      <h2 style="margin:0">New arrivals</h2>
+      <div class="small muted">Free shipping over $100 • Easy returns</div>
+    </section>
+
+    <div id="productGrid" class="grid" aria-live="polite"></div>
+  </main>
+
+  <!-- Cart Drawer -->
+  <aside class="drawer" id="cartDrawer" aria-hidden="true">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Your bag</h3>
+      <button class="btn" id="closeCart">✕</button>
+    </div>
+    <div class="line"></div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="line"></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between"><div class="muted">Subtotal</div><div id="subtotal">$0.00</div></div>
+      <div style="display:flex;justify-content:space-between"><div class="muted">Shipping</div><div id="shipping">$8.00</div></div>
+      <div style="display:flex;justify-content:space-between;font-weight:700"><div>Total</div><div id="total">$0.00</div></div>
+      <button class="btn btn-primary" id="checkoutBtn">Proceed to checkout</button>
+      <div class="small muted">This starter uses a demo checkout. Replace with Stripe/your gateway for production.</div>
+    </div>
+  </aside>
+
+  <!-- Product Modal -->
+  <div class="backdrop" id="backdrop" role="dialog" aria-modal="true">
+    <div class="modal" role="document">
+      <div>
+        <div id="mainImageWrap" class="imgwrap"><img id="mainImage" src="" alt="" /></div>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+      <div>
+        <h2 id="modalName">Product</h2>
+        <div id="modalPrice" style="font-weight:700;margin-top:6px">$0</div>
+        <p id="modalDesc" class="muted small" style="margin-top:8px">Description</p>
+
+        <div style="margin-top:12px">
+          <label class="small muted">Size</label>
+          <div id="sizeRow" style="display:flex;gap:8px;margin-top:8px"></div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <label class="small muted">Quantity</label>
+          <input id="qty" type="number" value="1" min="1" style="width:70px;padding:8px;border-radius:6px;border:1px solid #e6eef6" />
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:10px">
+          <button class="btn btn-primary" id="addToCartBtn">Add to bag</button>
+          <button class="btn btn-ghost" id="closeModal">Close</button>
+        </div>
+
+        <div style="margin-top:18px" class="small muted">Sustainably produced • Model wears size M</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ----------------- Demo product data ----------------- */
+    const PRODUCTS = [
+      {
+        id: 'p1', slug:'linen-shirt', name:'Linen Relaxed Shirt', price:79, images:[
+          'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=1',
+          'https://images.unsplash.com/photo-1503342217505-b0a15b1c8a8f?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=2'
+        ], sizes:['S','M','L'], desc:'Lightweight linen shirt with a relaxed silhouette — perfect for warm seasons.'
+      },
+      {
+        id: 'p2', slug:'tailored-trousers', name:'Tailored Trousers', price:119, images:[
+          'https://images.unsplash.com/photo-1541099649105-0c09b8f7b3b1?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=3',
+          'https://images.unsplash.com/photo-1520975916690-53f964ff9c3a?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=4'
+        ], sizes:['S','M','L','XL'], desc:'Slim tailored trousers in a stretch blend for everyday elegance.'
+      },
+      {
+        id: 'p3', slug:'oversized-coat', name:'Oversized Coat', price:249, images:[
+          'https://images.unsplash.com/photo-1541099649105-8f30f0b2a2a7?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=5',
+          'https://images.unsplash.com/photo-1520975916690-12e5b3ef3b1b?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=6'
+        ], sizes:['M','L','XL'], desc:'Warm oversized coat with clean lines and a structured collar.'
+      },
+      {
+        id: 'p4', slug:'minimal-sneakers', name:'Minimal Sneakers', price:129, images:[
+          'https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=7'
+        ], sizes:['38','39','40','41','42'], desc:'Comfort-first minimal sneakers with rubber sole.'
+      },
+      // duplicate to populate grid
+      {id:'p5', slug:'knit-tee', name:'Knit Tee', price:49, images:['https://images.unsplash.com/photo-1520975916690-0d2f9d9a8c2b?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=8'], sizes:['S','M','L'], desc:'Soft knit tee with a close fit.'},
+      {id:'p6', slug:'chino-shorts', name:'Chino Shorts', price:59, images:['https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=9'], sizes:['S','M','L'], desc:'Smart chino shorts with pockets.'},
+      {id:'p7', slug:'denim-jacket', name:'Denim Jacket', price:139, images:['https://images.unsplash.com/photo-1520975916690-2a1d8f0f4c8c?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=10'], sizes:['S','M','L','XL'], desc:'Classic denim jacket with button front.'},
+      {id:'p8', slug:'satin-dress', name:'Satin Slip Dress', price:169, images:['https://images.unsplash.com/photo-1520975916690-3f3b8b8f5b5a?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=11'], sizes:['XS','S','M','L'], desc:'Elegant satin slip dress for evening wear.'}
+    ];
+
+    /* ----------------- Utils ----------------- */
+    const $ = (sel, ctx=document) => ctx.querySelector(sel);
+    const $$ = (sel, ctx=document) => [...ctx.querySelectorAll(sel)];
+
+    /* ----------------- App State ----------------- */
+    let CART = JSON.parse(localStorage.getItem('demo_cart')||'[]');
+
+    /* ----------------- Render product grid ----------------- */
+    function renderGrid(list){
+      const root = $('#productGrid');
+      root.innerHTML = '';
+      list.forEach(p => {
+        const el = document.createElement('article');
+        el.className = 'card';
+        el.innerHTML = `
+          <div class="imgwrap"><img loading="lazy" src="${p.images[0]}" alt="${p.name}"/></div>
+          <div class="card-body">
+            <div class="product-name">${p.name}</div>
+            <div class="price-row"><div class="muted">${p.sizes.join(' • ')}</div><div style="font-weight:700">$${p.price}</div></div>
+          </div>
+        `;
+        el.addEventListener('click', ()=>openModal(p.id));
+        root.appendChild(el);
+      });
+    }
+
+    /* ----------------- Search & Filter ----------------- */
+    const qInput = $('#q');
+    qInput.addEventListener('input', (e)=>{
+      const q = e.target.value.trim().toLowerCase();
+      const filtered = PRODUCTS.filter(p => p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q));
+      renderGrid(filtered.length?filtered:PRODUCTS);
+    });
+
+    /* ----------------- Modal behavior ----------------- */
+    const backdrop = $('#backdrop');
+    const mainImage = $('#mainImage');
+    const thumbs = $('#thumbs');
+    const modalName = $('#modalName');
+    const modalPrice = $('#modalPrice');
+    const modalDesc = $('#modalDesc');
+    const sizeRow = $('#sizeRow');
+    const qtyEl = $('#qty');
+    let currentProduct = null;
+
+    function openModal(id){
+      const p = PRODUCTS.find(x=>x.id===id);
+      if(!p) return;
+      currentProduct = p;
+      mainImage.src = p.images[0];
+      modalName.textContent = p.name;
+      modalPrice.textContent = `$${p.price}`;
+      modalDesc.textContent = p.desc;
+      sizeRow.innerHTML = '';
+      p.sizes.forEach(s=>{
+        const b = document.createElement('button');
+        b.className = 'btn btn-ghost small';
+        b.textContent = s;
+        b.addEventListener('click', ()=>{ $$('button', sizeRow).forEach(x=>x.classList.remove('active')); b.classList.add('active'); });
+        sizeRow.appendChild(b);
+      });
+      thumbs.innerHTML = '';
+      p.images.forEach((src, i)=>{
+        const t = document.createElement('img');
+        t.src = src; if(i===0) t.classList.add('active');
+        t.addEventListener('click', ()=>{ mainImage.src = src; $$('.thumbs img').forEach(x=>x.classList.remove('active')); t.classList.add('active'); });
+        thumbs.appendChild(t);
+      });
+      qtyEl.value = 1;
+      backdrop.classList.add('open');
+    }
+
+    function closeModal(){ backdrop.classList.remove('open'); }
+    $('#closeModal').addEventListener('click', closeModal);
+    backdrop.addEventListener('click', (e)=>{ if(e.target===backdrop) closeModal(); });
+
+    /* ----------------- Cart actions ----------------- */
+    function saveCart(){ localStorage.setItem('demo_cart', JSON.stringify(CART)); renderCart(); }
+
+    function addToCartFromModal(){
+      const sizeBtn = $('.thumbs, #sizeRow') // just to avoid linter
+      const size = $('#sizeRow .active')?.textContent || null;
+      const qty = Math.max(1, parseInt(qtyEl.value||1));
+      const p = currentProduct;
+      if(!p) return;
+      // add item
+      const existing = CART.find(i=>i.id===p.id && i.size===size);
+      if(existing) existing.qty += qty; else CART.push({id:p.id, name:p.name, price:p.price, image:p.images[0], size, qty});
+      saveCart();
+      closeModal();
+      openCartDrawer();
+    }
+    $('#addToCartBtn').addEventListener('click', addToCartFromModal);
+
+    function renderCart(){
+      $('#cartCount').textContent = CART.reduce((s,i)=>s+i.qty,0);
+      const list = $('#cartItems'); list.innerHTML = '';
+      if(CART.length===0){ list.innerHTML = '<div class="muted">Your bag is empty.</div>'; $('#subtotal').textContent='$0.00'; $('#total').textContent='$0.00'; return; }
+      CART.forEach((it, idx)=>{
+        const row = document.createElement('div'); row.className='cart-item';
+        row.innerHTML = `
+          <img src="${it.image}" alt="${it.name}"/>
+          <div style="flex:1">
+            <div style="font-weight:600">${it.name}</div>
+            <div class="muted small">${it.size? 'Size '+it.size : ''}</div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+              <input type="number" min="1" value="${it.qty}" style="width:70px;padding:6px;border-radius:6px;border:1px solid #e6eef6" data-i="${idx}" class="cart-qty" />
+              <div style="margin-left:auto;font-weight:700">$${(it.price*it.qty).toFixed(2)}</div>
+            </div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+      // qty change handlers
+      $$('.cart-qty', list).forEach(el=>el.addEventListener('change', (e)=>{
+        const i = parseInt(e.target.dataset.i); const v = Math.max(1, parseInt(e.target.value||1)); CART[i].qty = v; saveCart();
+      }));
+      // totals
+      const subtotal = CART.reduce((s,i)=>s + i.price * i.qty, 0);
+      $('#subtotal').textContent = `$${subtotal.toFixed(2)}`;
+      const shipping = subtotal > 100 ? 0 : 8.00;
+      $('#shipping').textContent = shipping===0? 'Free' : `$${shipping.toFixed(2)}`;
+      $('#total').textContent = `$${(subtotal+shipping).toFixed(2)}`;
+    }
+
+    function openCartDrawer(){ $('#cartDrawer').classList.add('open'); $('#cartDrawer').setAttribute('aria-hidden','false'); }
+    function closeCartDrawer(){ $('#cartDrawer').classList.remove('open'); $('#cartDrawer').setAttribute('aria-hidden','true'); }
+    $('#openCart').addEventListener('click', ()=>{ renderCart(); openCartDrawer(); });
+    $('#closeCart').addEventListener('click', closeCartDrawer);
+
+    /* ----------------- Checkout demo ----------------- */
+    $('#checkoutBtn').addEventListener('click', ()=>{
+      if(CART.length===0){ alert('Your cart is empty'); return; }
+      // Demo: show order summary and clear cart
+      const subtotal = CART.reduce((s,i)=>s + i.price * i.qty, 0);
+      const shipping = subtotal > 100 ? 0 : 8.00;
+      const total = (subtotal + shipping).toFixed(2);
+      if(confirm(`Proceed to demo checkout?\nTotal: $${total}\n(This is a demo. Integrate Stripe or another gateway for real payments.)`)){
+        // mimic order placement
+        setTimeout(()=>{
+          alert('Order placed — demo only. Thank you!'); CART = []; saveCart(); closeCartDrawer();
+        }, 600);
+      }
+    });
+
+    /* ----------------- Init ----------------- */
+    document.addEventListener('DOMContentLoaded', ()=>{
+      renderGrid(PRODUCTS);
+      renderCart();
+    });
+
+    // Expose a few helpers for debugging
+    window._DEMO = {PRODUCTS, CART};
+  </script>
+</body>
+</html>
